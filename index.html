@@ -205,7 +205,10 @@
                 </div>
                 
                 <div class="contact-form">
-                    <form id="booking-form" action="#" method="POST">
+                    <form id="booking-form" action="https://formsubmit.co/shermanpourco@gmail.com" method="POST">
+                        <input type="hidden" name="_subject" value="New Booking Inquiry - Sherman Pour Co.">
+                        <input type="hidden" name="_template" value="table">
+                        <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
                             <div class="form-group">
                                 <label for="name">Name</label>
@@ -257,6 +260,7 @@
                             <textarea id="message" name="message" rows="4" placeholder="Additional details..."></textarea>
                         </div>
                         <button type="submit" class="btn btn-silver" style="margin-top: 20px; width: 100%;">Send Inquiry</button>
+                        <p class="form-status" role="status" aria-live="polite"></p>
                     </form>
                 </div>
             </div>
@@ -269,9 +273,15 @@
             <span class="subtitle text-silver">Join Our Elite Circle</span>
             <h2>Enjoy 10% Off Your First Booking</h2>
             <p style="color: var(--text-dim); margin-bottom: 30px;">Subscribe to our newsletter for exclusive insights and event tips.</p>
-            <form style="max-width: 500px; margin: 0 auto; display: flex; gap: 10px;">
-                <input type="email" placeholder="Your Email Address" style="flex: 1;" required>
-                <button type="submit" class="btn btn-silver">Subscribe</button>
+            <form id="newsletter-form" class="newsletter-form" action="https://formsubmit.co/shermanpourco@gmail.com" method="POST">
+                <input type="hidden" name="_subject" value="New Newsletter Subscriber - Sherman Pour Co.">
+                <input type="hidden" name="_template" value="table">
+                <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
+                <div class="newsletter-row">
+                    <input type="email" name="email" aria-label="Email Address" placeholder="Your Email Address" required>
+                    <button type="submit" class="btn btn-silver">Subscribe</button>
+                </div>
+                <p class="form-status" role="status" aria-live="polite"></p>
             </form>
         </div>
     </section>
@@ -367,12 +377,69 @@
             });
         });
 
-        // Form submission handling
-        const form = document.getElementById('booking-form');
-        form.addEventListener('submit', (e) => {
-            e.preventDefault();
-            alert('Thank you for your inquiry! We will get back to you shortly.');
-            form.reset();
+        // Form submission handling via FormSubmit
+        function attachFormHandler(formId, options) {
+            const form = document.getElementById(formId);
+            if (!form) return;
+
+            const statusEl = form.querySelector('.form-status');
+            const submitBtn = form.querySelector('button[type="submit"]');
+            const defaultBtnText = submitBtn ? submitBtn.textContent : '';
+            const ajaxEndpoint = form.action.replace('https://formsubmit.co/', 'https://formsubmit.co/ajax/');
+
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (statusEl) {
+                    statusEl.textContent = '';
+                    statusEl.className = 'form-status';
+                }
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.textContent = options.pendingText;
+                }
+
+                try {
+                    const response = await fetch(ajaxEndpoint, {
+                        method: 'POST',
+                        headers: { 'Accept': 'application/json' },
+                        body: new FormData(form)
+                    });
+                    const data = await response.json().catch(() => ({}));
+                    const isSuccess = response.ok && (data.success === true || data.success === 'true');
+
+                    if (!isSuccess) {
+                        throw new Error(data.message || 'Unable to submit form.');
+                    }
+
+                    if (statusEl) {
+                        statusEl.textContent = options.successText;
+                        statusEl.classList.add('is-success');
+                    }
+                    form.reset();
+                } catch (err) {
+                    if (statusEl) {
+                        statusEl.textContent = options.errorText;
+                        statusEl.classList.add('is-error');
+                    }
+                } finally {
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = defaultBtnText;
+                    }
+                }
+            });
+        }
+
+        attachFormHandler('booking-form', {
+            pendingText: 'Sending...',
+            successText: 'Thank you for your inquiry. We will get back to you shortly.',
+            errorText: 'Could not send right now. Please email shermanpourco@gmail.com directly.'
+        });
+
+        attachFormHandler('newsletter-form', {
+            pendingText: 'Subscribing...',
+            successText: 'Thank you for subscribing. Watch your inbox for updates and your 10% offer.',
+            errorText: 'Could not subscribe right now. Please email shermanpourco@gmail.com directly.'
         });
     </script>
 </body>
