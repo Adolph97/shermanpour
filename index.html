@@ -389,6 +389,17 @@
 
             form.addEventListener('submit', async (e) => {
                 e.preventDefault();
+
+                // FormSubmit rejects AJAX requests from file:// pages (no origin/referrer).
+                if (window.location.protocol === 'file:') {
+                    console.error('[FormSubmit] This page was opened as a local file. Serve it over http(s) (e.g. "npx serve" or "python3 -m http.server") or deploy it, then try again.');
+                    if (statusEl) {
+                        statusEl.textContent = 'Form cannot send from a local file. Open the site through a web server.';
+                        statusEl.className = 'form-status is-error';
+                    }
+                    return;
+                }
+
                 if (statusEl) {
                     statusEl.textContent = '';
                     statusEl.className = 'form-status';
@@ -417,6 +428,8 @@
                     }
                     form.reset();
                 } catch (err) {
+                    // Shows FormSubmit's real reason, e.g. "This form needs Activation..."
+                    console.error('[FormSubmit]', err.message);
                     if (statusEl) {
                         statusEl.textContent = options.errorText;
                         statusEl.classList.add('is-error');
