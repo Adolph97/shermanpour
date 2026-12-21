@@ -431,7 +431,10 @@
                     // Shows FormSubmit's real reason, e.g. "This form needs Activation..."
                     console.error('[FormSubmit]', err.message);
                     if (statusEl) {
-                        statusEl.textContent = options.errorText;
+                        const needsActivation = /activat/i.test(err.message);
+                        statusEl.textContent = needsActivation
+                            ? 'This form is not activated yet. Check the inbox it sends to for the FormSubmit "Activate Form" email.'
+                            : options.errorText;
                         statusEl.classList.add('is-error');
                     }
                 } finally {
